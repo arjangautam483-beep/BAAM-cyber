@@ -1,0 +1,53 @@
+<!-- Cyber Sathi tools: paste just above </body> in CyberSathi Nepal -->
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const t = (en, ne, tag='span', cls='') => `<${tag} class="${cls}" data-en="${en}" data-ne="${ne}">${en}</${tag}>`;
+const box = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6';
+const inp = 'w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm mb-3';
+const btn = 'px-5 py-2.5 rounded-lg bg-cyber-500 text-white font-semibold text-sm mr-2';
+const h = (en, ne) => t(en, ne, 'h2', 'text-xl font-bold text-navy-900 mb-3');
+const checks = [['Two-factor authentication is on','दुई-चरण प्रमाणीकरण खुला छ'],['I never share OTP, PIN or ID photos','OTP, PIN वा परिचयपत्रको फोटो दिन्नँ'],['My social profiles are private','मेरो सामाजिक सञ्जाल निजी छ'],['I use different strong passwords','म फरक बलिया पासवर्ड राख्छु'],['I have reviewed app permissions','मैले एपका अनुमति जाँचेको छु']];
+
+document.querySelector('main').insertAdjacentHTML('beforeend', `
+<section id="view-tools" class="view hidden max-w-3xl mx-auto px-4 py-12">
+${t('My Safety Tools','मेरा सुरक्षा साधन','h1','text-3xl font-bold text-navy-900 mb-2')}
+<p class="text-sm text-slate-600 mb-6">Nepal Police: <a href="tel:100"><b>100</b></a> · Cyber Bureau: <b>01-5319044</b> · Child Helpline: <a href="tel:1098"><b>1098</b></a></p>
+<div class="${box}">${h('Password strength','पासवर्डको बल')}<input id="tPw" type="password" class="${inp}" autocomplete="off"><p id="tPwOut" class="text-sm font-semibold"></p></div>
+<div class="${box}">${h('Safety score','सुरक्षा स्कोर')}<div id="tList">${checks.map(c=>`<label class="flex gap-3 py-2 text-sm"><input type="checkbox">${t(...c)}</label>`).join('')}</div><p id="tScore" class="text-2xl font-bold text-cyber-600">0%</p></div>
+<div class="${box}">${h('Rumour check','अफवाह जाँच')}<textarea id="tRum" rows="3" class="${inp}"></textarea><button id="tRumBtn" class="${btn}">${t('Check','जाँच्नुहोस्')}</button><p id="tRumOut" class="text-sm mt-3"></p></div>
+<div class="${box}">${h('Evidence log (saved on this device)','प्रमाण सूची (यही उपकरणमा)')}<input id="tWho" class="${inp}" placeholder="Platform, username or link"><textarea id="tWhat" rows="3" class="${inp}" placeholder="What happened?"></textarea><button id="tSave" class="${btn}">${t('Save','सुरक्षित गर्नुहोस्')}</button><ul id="tEv" class="text-sm mt-3"></ul></div>
+<div class="${box}">${h('Police complaint draft','प्रहरी उजुरी मस्यौदा')}<input id="tName" class="${inp}" placeholder="Full name"><input id="tContact" class="${inp}" placeholder="Phone or email"><textarea id="tDet" rows="4" class="${inp}" placeholder="Dates, links, account names, amount lost"></textarea><button id="tMake" class="${btn}">${t('Create draft','मस्यौदा बनाउनुहोस्')}</button><pre id="tDraft" class="whitespace-pre-wrap text-sm bg-slate-50 rounded-lg p-4 mt-3 hidden"></pre></div>
+</section>`);
+
+// Menu buttons
+const desk = document.querySelector('header nav');
+desk.insertAdjacentHTML('beforeend', `<button data-nav="tools" class="nav-btn px-3 py-2 rounded-lg hover:bg-navy-800" onclick="navigate('tools')">${t('My Tools','मेरा साधन')}</button>`);
+$('mobileMenu').insertAdjacentHTML('beforeend', `<button class="block w-full text-left px-3 py-2" onclick="navigate('tools');toggleMobileMenu()">${t('My Tools','मेरा साधन')}</button>`);
+
+const oldLang = window.toggleLanguage;
+window.toggleLanguage = () => { oldLang(); document.querySelectorAll('[data-en]').forEach(e => e.textContent = e.dataset[currentLang]); };
+
+$('tPw').oninput = e => { const p = e.target.value; const s = [p.length>=12, /[a-z]/.test(p)&&/[A-Z]/.test(p), /\d/.test(p), /[^A-Za-z0-9]/.test(p)].filter(Boolean).length;
+  $('tPwOut').textContent = !p ? '' : p.length<12 || s<3 ? 'Weak: use 12+ characters and mix types.' : 'Good length and variety. Do not reuse it.'; };
+$('tList').onchange = () => { $('tScore').textContent = $('tList').querySelectorAll(':checked').length*20 + '%'; };
+$('tRumBtn').onclick = () => { const v = $('tRum').value; if (!v.trim()) return;
+  $('tRumOut').textContent = /forward|share this|breaking|secret|shocking|free (recharge|internet)|सेयर गर्नु|फरवार्ड/i.test(v) ? 'Warning signs found. Verify with a trusted source before sharing.' : 'No common signs found. Still check the source and date.'; };
+
+let ev = []; try { ev = JSON.parse(localStorage.getItem('cs_evidence') || '[]'); } catch {}
+const store = () => { try { localStorage.setItem('cs_evidence', JSON.stringify(ev)); } catch {} };
+const draw = () => { $('tEv').replaceChildren(...ev.map((x,i) => { const li = document.createElement('li'); li.className='border-t py-2'; li.textContent = `${x.date} | ${x.user} | ${x.desc} `;
+  const d = document.createElement('button'); d.textContent='Delete'; d.className='text-red-600 font-semibold'; d.onclick=()=>{ev.splice(i,1);store();draw();}; li.append(d); return li; })); };
+$('tSave').onclick = () => { const desc = $('tWhat').value.trim(); if (!desc) return; ev.unshift({date:new Date().toLocaleString(), user:$('tWho').value.trim()||'Unknown', desc}); store(); draw(); $('tWho').value=$('tWhat').value=''; };
+draw();
+$('tMake').onclick = () => { const n = $('tName').value.trim()||'[Name]'; $('tDraft').classList.remove('hidden');
+  $('tDraft').textContent = `To: Cyber Bureau, Nepal Police\nDate: ${new Date().toLocaleDateString()}\nSubject: Cybercrime complaint\n\nRespected Sir/Madam,\nI, ${n} (${$('tContact').value.trim()||'[Contact]'}), wish to report this incident:\n\n${$('tDet').value.trim()||'[Details]'}\n\nI kindly request an investigation.\n\nSincerely,\n${n}`; };
+
+// Add Nepali scam patterns to the analyzer
+const oldScan = window.scamAnalyzerService;
+window.scamAnalyzerService = text => { const r = oldScan(text);
+  const extra = [[/ओटीपी|पिन|पासवर्ड/,'Asks about a secret code (Nepali).'],[/पुरस्कार|चिठ्ठा|उपहार/,'Prize bait (Nepali).'],[/तुरुन्त|रोक्का|बन्द हुने/,'Urgency (Nepali).'],[/पैसा|शुल्क/,'Mentions money (Nepali).']].filter(x=>x[0].test(text)).map(x=>x[1]);
+  if (extra.length) { r.flags.push(...extra); const high = r.color==='red' || r.flags.length>1; r.level = high?'High Risk':'Medium Risk'; r.color = high?'red':'amber'; }
+  return r; };
+})();
+</script>
